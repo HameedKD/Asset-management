@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Assets List</title>
+</head>
+<body>
+  <h2 style="text-align: center;">Assets List</h2>
+
+  <div id="main-content">
+    <table class="styled-table">
+      <thead>
+      <tr>
+        <th>Hostname</th>
+        <th>Username</th>
+        <th>IP Address</th>
+        <th>Port</th>
+        <th>OS</th>
+        <th>Category</th> <!-- New column -->
+      </tr>
+    </thead>
+      <tbody id="table-body">
+        <!-- Data inserted here -->
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    async function fetchData() {
+      try {
+        const res = await fetch("http://localhost:5000/get-assets");
+        /* const res = await fetch("http://localhost:5000/get-assets-with-category"); */
+        const data = await res.json();
+        console.log("Data received:", data);
+
+        const tbody = document.getElementById("table-body");
+        tbody.innerHTML = ""; // Clear previous rows
+
+        data.forEach(row => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+          <td>${row.hostname}</td>
+          <td>${row.username}</td>
+          <td>${row.ip}</td>
+          <td>${row.port}</td>
+          <td>${row.os}</td>
+          <td>${row.category}
+        `;
+          tbody.appendChild(tr);
+        });
+
+      } catch (err) {
+        console.error("Fetch error:", err);
+        alert("Failed to fetch asset data.");
+      }
+    }
+
+    // Load on page
+    window.onload = fetchData;
+
+  </script>
+</body>
+</html>

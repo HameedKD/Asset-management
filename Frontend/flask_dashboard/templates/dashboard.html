@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cyber</title>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<style>
+/* Table Styling */
+table.asset-table {
+  width: 450px; 
+  max-width: 90%; 
+  border-collapse: collapse;
+  font-family: Arial, sans-serif;
+  background-color: #fff;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.asset-table thead {
+  background-color: #0d6efd;
+  color: #ffffff;
+  text-align: left;
+}
+
+.asset-table th,
+.asset-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.asset-table th:first-child,
+.asset-table td:first-child {
+  width: 50px;
+  text-align: center;
+}
+
+/* category item */
+.clickable-item {
+  cursor: pointer;
+}
+
+</style>
+<body class="light-theme" id="body">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="logo">
+        <img src="{{ url_for('static', filename='Cyberjeet.png') }}" alt="Logo" />
+      </div>
+      <ul class="menu">
+        <li><a href="#dashboard"><i class="fas fa-tachometer-alt"></i> <span>Dashboard</span></a></li>
+        <li class="has-submenu">
+          <a href="#assets" class="submenu-toggle"><i class="fa fa-boxes"></i> <span>Assets</span></a>
+          <ul class="submenu">
+            <li><a href="#" id="assetListBtn"><i class="fa fa-boxes"></i> Asset List</a></li>
+            <li><a href="#" id="addAssetBtn"><i class="fa fa-plus"></i> Add New Asset</a></li>
+            <li><a href="#" id="assetCategoryBtn"><i class="fa fa-layer-group"></i> Asset Category</a></li>
+            <li><a href="#" id="equipmentBtn"><i class="fa fa-cogs"></i> Equipment</a></li>
+             <li><a href="#" id="realEstateBtn"><i class="fa fa-building"></i> Real Estate</a></li>
+            <li><a href="#" id="digitalAssetsBtn"><i class="fa fa-database"></i> Digital Assets</a></li>
+            <li><a href="#" id="vehiclesBtn"><i class="fa fa-car"></i> Vehicles</a></li>
+            <li><a href="#">Intangible Assets</a></li>
+            <li><a href="#">Asset Search</a></li>
+          </ul>
+        </li>
+
+        <li class="has-submenu">
+          <a href="#reports" class="submenu-toggle"><i class="fas fa-chart-bar"></i> <span>Reporting</span></a>
+          <ul class="submenu">
+            <li><a href="#">Asset Performance</a></li>
+            <li><a href="#">Depreciation Reports</a></li>
+            <li><a href="#">Financial Impact</a></li>
+            <li><a href="#">Inventory Status</a></li>
+            <li><a href="#">Audit Logs</a></li>
+          </ul>
+        </li>
+        <li class="has-submenu">
+          <a href="#" class="submenu-toggle"><i class="fas fa-tools"></i> <span>Asset Management</span></a>
+          <ul class="submenu">
+            <li><a href="#">Asset Details</a></li>
+            <li><a href="#">Maintenance Logs</a></li>
+          </ul>
+        </li>
+        <li><a href="#settings"><i class="fas fa-cog"></i> <span>Settings</span></a></li>
+        {% if session.username %}
+        <li><a href="/logout"><i class="fas fa-sign-out-alt"></i> <span>Logout</span></a></li>
+        {% else %}
+        <li><a href="/login"><i class="fas fa-sign-in-alt"></i> <span>Login</span></a></li>
+        {% endif %}
+      </ul>
+    </aside>
+
+    <div class="main">
+      <header class="header">
+        <button id="toggleBtn"><i class="fas fa-bars toggle-btn"></i></button>
+        <!-- Dark mode -->
+        <button
+        style="
+          color: white; 
+          border: 2px solid #1F2937;
+          background-color: #1F2937; 
+          padding: 5px 10px; 
+          border-radius: 5px;
+          cursor: pointer;
+          margin-left: 150px;
+        "
+         onclick="toggleTheme()" id="themeToggle">Dark Mode</button>
+
+        <h1></h1>
+        <p>Welcome &nbsp; 
+          <span style="
+          color: white; 
+          border: 2px solid #1F2937;
+          background-color: #1F2937; 
+          padding: 5px 10px; 
+          border-radius: 5px;
+          cursor: pointer;
+          ">
+            {{ username }}
+          </span>
+        </p>
+      </header>
+      <main class="content" id="main-content">
+      
+      </main>
+    </div>
+  </div>
+
+  <script>
+    /* Light and Dark Theme */
+   function toggleTheme() {
+      const body = document.getElementById('body');
+      if (body.classList.contains('light-theme')) {
+        body.classList.remove('light-theme');
+        body.classList.add('dark-theme');
+        localStorage.setItem('theme', 'dark');
+      } else {
+        body.classList.remove('dark-theme');
+        body.classList.add('light-theme');
+        localStorage.setItem('theme', 'light');
+      }
+    }
+
+    // Load saved theme on page load
+    window.onload = function () {
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.getElementById('body').className = savedTheme + '-theme';
+    };
+
+/* add new asset */
+    document.addEventListener("DOMContentLoaded", () => {
+      const addAssetBtn = document.getElementById("addAssetBtn");
+    
+      if (addAssetBtn) {
+        addAssetBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+    
+          const mainContent = document.getElementById("main-content");
+    
+          mainContent.innerHTML = `
+            <div class="form-table-container">
+              <div class="form-section">
+                <h2 class="dem">Add New Asset</h2>
+                <form id="assetForm">
+                  <label for="hostname">Hostname:</label>
+                  <input type="text" id="hostname" name="hostname" required>
+    
+                  <label for="username">Username:</label>
+                  <input type="text" id="username" name="username" required>
+    
+                  <label for="ip">IP Address:</label>
+                  <input type="text" id="ip" name="ip" required>
+    
+                  <label for="port">Port:</label>
+                  <input type="number" id="port" name="port" required>
+    
+                  <label for="os">Operating System:</label>
+                  <input type="text" id="os" name="os" required>
+    
+                  <button type="submit">Submit</button>
+                </form>
+              </div>
+              <div class="table-section">
+                <h2 class="tet">Assets Table</h2>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Hostname</th>
+                      <th>Username</th>
+                      <th>IP Address</th>
+                      <th>Port</th>
+                      <th>Os</th>
+                    </tr>
+                  </thead>
+                  <tbody id="assetTableBody">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+    
+          const form = document.getElementById("assetForm");
+          const tableBody = document.getElementById("assetTableBody");
+    
+          form.addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            const hostname = document.getElementById("hostname").value;
+            const username = document.getElementById("username").value;
+            const ip = document.getElementById("ip").value;
+            const port = document.getElementById("port").value;
+            const os = document.getElementById("os").value;
+
+            fetch('http://127.0.0.1:5000/add-asset', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ hostname, username, ip, port, os })
+            })
+            .then(response => response.json())
+            .then(data => {
+              if (data.success) {
+                fetchAssets();              
+                form.reset();             
+                
+              } else {
+                console.error('Error adding asset:', data.message);
+              }
+            })
+            .catch(error => console.error('Error:', error));
+          });
+
+          function fetchAssets() {
+            fetch('http://127.0.0.1:5000/get-assets')
+              .then(response => response.json())
+              .then(assets => {
+                tableBody.innerHTML = "";
+                assets.forEach(asset => {
+                  const row = document.createElement("tr");
+                  row.innerHTML = `
+                    <td>${asset.hostname}</td>
+                    <td>${asset.username}</td>
+                    <td>${asset.ip}</td>
+                    <td>${asset.port}</td>
+                    <td>${asset.os}</td>
+                  `;
+                  tableBody.appendChild(row);
+                });
+              })
+              .catch(error => console.error('Error fetching assets:', error));
+          }
+    
+          fetchAssets();
+        });
+      }
+    });
+
+  /* assets category */
+ document.addEventListener("DOMContentLoaded", function () {
+  const assetCategoryBtn = document.getElementById("assetCategoryBtn");
+  const mainContent = document.getElementById("main-content");
+
+  assetCategoryBtn.addEventListener("click", function (e) {
+    e.preventDefault();
+
+    mainContent.innerHTML = `
+       <div class="asset-cards" id="assetCardsContainer">
+        <div class="asset-card hardware" data-label="Hardware" data-items="Laptop, Desktop, Printer">
+          <div class="top">
+            <i class="fas fa-desktop icon"></i>
+            <span class="count">--</span>
+          </div>
+          <div class="label">Hardware</div>
+          <div class="subcount">Laptop, Desktop, Printer</div>
+        </div>
+
+        <div class="asset-card software" data-label="Software" data-items="OS, Office, Antivirus">
+          <div class="top">
+            <i class="fas fa-cogs icon"></i>
+            <span class="count">--</span>
+          </div>
+          <div class="label">Software</div>
+          <div class="subcount">OS, Office, Antivirus</div>
+        </div>
+
+        <div class="asset-card network" data-label="Network Devices" data-items="Firewall, Access Point">
+          <div class="top">
+            <i class="fas fa-network-wired icon"></i>
+            <span class="count">--</span>
+          </div>
+          <div class="label">Network Devices</div>
+          <div class="subcount">Firewall, Access Point</div>
+        </div>
+
+        <div class="asset-card servers" data-label="Servers" data-items="DB Server, Web Server, Mail Server">
+          <div class="top">
+            <i class="fas fa-server icon"></i>
+            <span class="count">--</span>
+          </div>
+          <div class="label">Servers</div>
+          <div class="subcount">DB, Web, Mail Server</div>
+        </div>
+
+        <div class="asset-card cloud" data-label="Cloud Resources" data-items="AWS, Azure, GCP">
+          <div class="top">
+            <i class="fas fa-cloud icon"></i>
+            <span class="count">--</span>
+          </div>
+          <div class="label">Cloud Resources</div>
+          <div class="subcount">AWS, Azure, GCP</div>
+        </div>
+
+        <div class="asset-card peripheral" data-label="Peripheral Devices" data-items="Keyboard, Mouse">
+          <div class="top">
+            <i class="fas fa-keyboard icon"></i>
+            <span class="count">--</span>
+          </div>
+          <div class="label">Peripheral Devices</div>
+          <div class="subcount">Keyboard, Mouse</div>
+        </div>
+      </div>
+    `;
+
+    const assetCardsContainer = document.getElementById("assetCardsContainer");
+
+    assetCardsContainer.addEventListener("click", function (event) {
+      const clickedCard = event.target.closest(".asset-card");
+      if (clickedCard) {
+        const label = clickedCard.getAttribute("data-label");
+        const items = clickedCard.getAttribute("data-items").split(",").map(item => item.trim());
+
+        let tableHTML = `
+          <h2 style="margin-bottom: 10px; font-size: 24px;">${label}</h2>
+          <table class="asset-table">
+            <thead><tr><th>#</th><th>Item</th></tr></thead>
+            <tbody>
+        `;
+
+        items.forEach((item, index) => {
+          tableHTML += `
+            <tr>
+              <td>${index + 1}</td>
+              <td><span class="clickable-item" data-category="${item}" data-label="${label}">${item}</span></td>
+            </tr>
+          `;
+        });
+
+        tableHTML += `</tbody></table>`;
+        mainContent.innerHTML = tableHTML;
+
+        // 🔁 Add click listener for asset items
+        document.querySelectorAll(".clickable-item").forEach(itemEl => {
+          itemEl.addEventListener("click", async function () {
+            const category = itemEl.dataset.label;
+            const assetName = itemEl.dataset.category;
+          
+         try {
+            const res = await fetch('http://localhost:5000/add-category', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ category: assetName })  // Corrected line
+            });
+
+            if (!res.ok) {
+              const errorText = await res.text();
+              throw new Error("Server error: " + errorText);
+            }
+
+            const result = await res.json();
+            alert(result.message || "Saved successfully!");
+            window.location.reload();
+          } catch (err) {
+            console.error("Error saving asset:", err);
+            alert("Failed to save asset.");
+          }
+
+
+
+
+
+
+            
+          });
+        });
+      }
+    });
+  });
+  
+});
+ 
+
+</script>
+    
+
+  <script src="{{ url_for('static', filename='index.js') }}"></script>
+</body>
+</html>
